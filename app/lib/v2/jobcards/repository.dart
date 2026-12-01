@@ -335,6 +335,7 @@ class JobCardActions {
     DateTime? requestedCompletionAt,
     List<PickedFile> files = const [],
     String? workType,
+    String? projectId,
   }) async {
     final id = _uuid.v4();
     final row = await _call('fn_register_job_card', {
@@ -362,6 +363,15 @@ class JobCardActions {
     if (workType != null) {
       try {
         await _call('fn_set_job_kind', {'p_job': id, 'p_type': workType});
+      } catch (_) {}
+    }
+    // Started from a project: it joins the project (fn_set_job_project).
+    if (projectId != null) {
+      try {
+        await _call('fn_set_job_project', {
+          'p_job_card': id,
+          'p_project': projectId,
+        });
       } catch (_) {}
     }
     if (files.isNotEmpty) {

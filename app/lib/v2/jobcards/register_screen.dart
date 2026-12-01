@@ -29,9 +29,15 @@ class RegisterJobCardScreen extends ConsumerWidget {
     this.description,
     this.assetId,
     this.kind,
+    this.projectId,
+    this.siteId,
   });
 
   final String? requestId;
+
+  /// Started from a project: the job card joins it, at its site.
+  final String? projectId;
+  final String? siteId;
 
   /// 'fault' or 'work' (planned work), from the ➕ sheet; the form asks
   /// when it is not given.
@@ -56,6 +62,8 @@ class RegisterJobCardScreen extends ConsumerWidget {
           description: description,
           assetId: assetId,
           kind: kind,
+          projectId: projectId,
+          siteId: siteId,
         ),
       );
     }
@@ -80,10 +88,14 @@ class _RegisterForm extends ConsumerStatefulWidget {
     this.description,
     this.assetId,
     this.kind,
+    this.projectId,
+    this.siteId,
   });
 
   final ReferenceData reference;
   final String? kind;
+  final String? projectId;
+  final String? siteId;
   final ServiceRequest? request;
   final String? title;
   final String? description;
@@ -140,7 +152,7 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
   void initState() {
     super.initState();
     final r = widget.request;
-    _siteId = r?.siteId ?? ref.read(currentSiteProvider)?.id;
+    _siteId = r?.siteId ?? widget.siteId ?? ref.read(currentSiteProvider)?.id;
     _areaId = r?.areaId;
     _departmentId = r?.departmentId;
     _impact = r?.impact?.db;
@@ -218,6 +230,7 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
             requestedCompletionAt: _requestedCompletion,
             files: _files,
             workType: _work ? _workType : 'reactive',
+            projectId: widget.projectId,
           );
       if (!mounted) return;
       showSnack(context, 'Registered $number');

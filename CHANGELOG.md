@@ -3,6 +3,14 @@
 
 
 
+
+## 1 December 2026
+
+### Jobs and projects, both ways
+- A job card's Overview shows its **project**; supervisors can **Add to
+  a project**, change it or take it off.
+- A project's Job cards panel has **New** (a planned job already linked
+  to the project, at its site) and **Link existing**.
 ## 25 November 2026
 
 ### Not every job is a fault

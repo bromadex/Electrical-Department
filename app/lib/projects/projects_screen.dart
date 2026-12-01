@@ -416,20 +416,29 @@ class _ProjectJobs extends ConsumerWidget {
       icon: CupertinoIcons.doc_text,
       title: 'Job cards',
       actions: [
-        if (canLink)
+        if (canLink) ...[
+          TextButton.icon(
+            onPressed: () => context.push(
+              '/jobs/new?kind=work&project=${project.id}'
+              '&site=${project.siteId}',
+            ),
+            icon: const Icon(CupertinoIcons.add, size: 18),
+            label: const Text('New'),
+          ),
           TextButton.icon(
             onPressed: () => _add(context, ref),
-            icon: const Icon(CupertinoIcons.add, size: 18),
-            label: const Text('Add'),
+            icon: const Icon(CupertinoIcons.link, size: 18),
+            label: const Text('Link existing'),
           ),
+        ],
       ],
       child: jobs.when(
         loading: () => const LinearProgressIndicator(),
         error: (e, _) => Text(AppError.from(e).message),
         data: (list) => list.isEmpty
             ? Text(
-                'Add the job cards that make up this project; progress '
-                'follows them.',
+                'Make new job cards for this project, or link existing '
+                'ones; progress follows them.',
                 style: Theme.of(context).textTheme.labelMedium,
               )
             : Column(

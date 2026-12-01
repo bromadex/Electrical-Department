@@ -1,10 +1,9 @@
-import 'register_screen.dart' show workTypeLabel;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../documents/job_documents_panel.dart';
+import '../../projects/job_project.dart';
 import '../../reminders/remind_me_sheet.dart';
 import '../../tools/job_tools_panel.dart';
 
@@ -19,6 +18,7 @@ import '../ui/status.dart';
 import 'action_sheets.dart';
 import 'job_card_panels.dart';
 import 'models.dart';
+import 'register_screen.dart' show workTypeLabel;
 import 'repository.dart';
 import 'work.dart';
 import 'work_panels.dart';
@@ -823,6 +823,8 @@ class _Overview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KeyValue('Description', null, child: CopyableText(job.description)),
+        // The project it is part of, with Add or Change for planners.
+        JobProjectLine(jobId: job.id, siteId: job.siteId),
         const SectionHeader('Reception'),
         ResponsiveGrid(
           minItemWidth: 200,

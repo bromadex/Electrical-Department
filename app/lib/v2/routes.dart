@@ -29,6 +29,8 @@ final jobCardRoutes = <RouteBase>[
         description: s.uri.queryParameters['description'],
         assetId: s.uri.queryParameters['asset'],
         kind: s.uri.queryParameters['kind'],
+        projectId: s.uri.queryParameters['project'],
+        siteId: s.uri.queryParameters['site'],
       ),
     ),
   ),
