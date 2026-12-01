@@ -20,9 +20,7 @@ final jobCardRoutes = <RouteBase>[
   GoRoute(
     path: '/jobs/new',
     builder: (_, s) => JobPage(
-      title: s.uri.queryParameters['kind'] == 'work'
-          ? 'New job'
-          : 'New job card',
+      title: 'New job card',
       child: RegisterJobCardScreen(
         requestId: s.uri.queryParameters['request'],
         title: s.uri.queryParameters['title'],

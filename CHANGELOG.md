@@ -6,6 +6,17 @@
 
 ## 1 December 2026
 
+### Where a job comes from: fault, response, electrical works, maintenance
+- The job card form starts with **Kind of job**: **Fault** (something
+  broken), **Response / call-out** (called out to attend), **Electrical
+  works** (installation, or change and upgrade) or **Maintenance**
+  (servicing, or inspection and testing). Works and maintenance start at
+  No impact and P4 and say "Requested by".
+- **➕ New job** opens the form to choose; **Report a fault** goes straight
+  to a fault. Registering a request asks too.
+- The job card shows its kind as a coloured tag, e.g. "Electrical works ·
+  Installation" or "Fault".
+
 ### A simpler job card that shows where the job is
 - At the top of every job card, the steps with arrows: **Received →
   Assessed → Assigned → Accepted → Work → Review → Closed**. Done steps

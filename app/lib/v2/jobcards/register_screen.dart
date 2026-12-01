@@ -155,12 +155,17 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
   List<PickedFile> _files = const [];
   bool _busy = false;
 
-  /// A fault (something broken or not working) or planned work.
-  late bool _work = widget.kind == 'work';
+  /// Where the job comes from: a fault, a response, electrical works or
+  /// maintenance. Null until chosen (the form asks).
+  late JobOrigin? _origin = JobOrigin.parse(widget.kind);
 
-  /// job_cards.maintenance_type: for a fault 'reactive', for work the kind
-  /// picked below.
-  String? _workType;
+  /// Planned work (works, maintenance) rather than something gone wrong.
+  bool get _work => _origin?.planned ?? false;
+
+  /// job_cards.maintenance_type, from the origin (and its type).
+  late String? _workType = _origin?.types.length == 1
+      ? _origin!.types.first.$1
+      : null;
 
   /// Planned work disrupts nothing and is seldom urgent.
   void _workDefaults() {
@@ -230,7 +235,11 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
       showSnack(context, 'Choose the operational impact and the priority.');
       return;
     }
-    if (_work && _workType == null) {
+    if (widget.job == null && _origin == null) {
+      showSnack(context, 'Choose what kind of job it is.');
+      return;
+    }
+    if (widget.job == null && _workType == null) {
       showSnack(context, 'Choose the type of work.');
       return;
     }
@@ -302,7 +311,7 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
             priority: _priority!,
             requestedCompletionAt: _requestedCompletion,
             files: _files,
-            workType: _work ? _workType : 'reactive',
+            workType: _workType,
             projectId: widget.projectId,
           );
       if (!mounted) return;
@@ -343,15 +352,12 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
       title: editing != null
           ? 'Edit ${editing.number}'
           : request == null
-          ? (_work ? 'New job' : 'Report a fault')
+          ? (_origin?.title ?? 'New job card')
           : 'Register ${request.requestNo}',
       subtitle: editing != null
           ? 'Correct the details. Every change is kept in the activity.'
           : request == null
-          ? (_work
-                ? 'Planned work: an installation, a change, an inspection '
-                      'or maintenance'
-                : 'Something broken or not working')
+          ? (_origin?.hint ?? 'Choose what kind of job it is')
           : 'Submitted by ${request.requesterName ?? request.reporterName} · ${fmtDateTime(request.submittedAt)}',
       maxWidth: 1000,
       child: Form(
@@ -380,38 +386,31 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                       title: 'What is it?',
                       children: [
                         FullWidth(
-                          child: ChoiceField<bool>(
+                          child: ChoiceField<JobOrigin>(
                             label: 'Kind of job *',
-                            value: _work,
-                            onChanged: (v) => setState(() {
-                              _work = v;
-                              if (_work) _workDefaults();
+                            value: _origin,
+                            onChanged: (o) => setState(() {
+                              _origin = o;
+                              _workType = o.types.length == 1
+                                  ? o.types.first.$1
+                                  : null;
+                              if (o.planned) _workDefaults();
                             }),
-                            options: const [
-                              (
-                                false,
-                                'A fault',
-                                Icons.report_problem_outlined,
-                                AppColors.critical,
-                              ),
-                              (
-                                true,
-                                'Planned work',
-                                Icons.construction_rounded,
-                                AppColors.info,
-                              ),
+                            options: [
+                              for (final o in JobOrigin.values)
+                                (o, o.label, o.icon, o.color),
                             ],
                           ),
                         ),
-                        if (_work)
+                        if ((_origin?.types.length ?? 0) > 1)
                           FullWidth(
                             child: ChoiceField<String>(
                               label: 'Type of work *',
                               value: _workType,
                               onChanged: (v) => setState(() => _workType = v),
                               options: [
-                                for (final (k, label, icon) in workTypes)
-                                  (k, label, icon, AppColors.info),
+                                for (final (k, label, icon) in _origin!.types)
+                                  (k, label, icon, _origin!.color),
                               ],
                             ),
                           ),
@@ -521,7 +520,11 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                     ],
                   ),
                   FormSection(
-                    title: _work ? 'The work' : 'The fault',
+                    title: switch (_origin) {
+                      JobOrigin.fault => 'The fault',
+                      JobOrigin.response => 'The call-out',
+                      _ => 'The work',
+                    },
                     children: [
                       FullWidth(
                         child: TextFormField(
@@ -681,18 +684,96 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
   }
 }
 
-/// Kinds of planned work (job_cards.maintenance_type).
-const workTypes = <(String, String, IconData)>[
-  ('installation', 'Installation', Icons.electrical_services_rounded),
-  ('improvement', 'Change or upgrade', Icons.upgrade_rounded),
-  ('inspection', 'Inspection or testing', Icons.fact_check_outlined),
-  ('preventive', 'Maintenance', Icons.build_circle_outlined),
-];
+/// Where a job comes from, and the job_cards.maintenance_type it records.
+enum JobOrigin {
+  fault(
+    'Fault',
+    'Report a fault',
+    'Something broken or not working',
+    Icons.report_problem_outlined,
+    AppColors.critical,
+    [('reactive', 'Fault', Icons.report_problem_outlined)],
+  ),
+  response(
+    'Response / call-out',
+    'Response / call-out',
+    'Called out to attend: an emergency, a trip, standby call-out',
+    Icons.notifications_active_outlined,
+    AppColors.warning,
+    [('emergency', 'Response', Icons.notifications_active_outlined)],
+  ),
+  works(
+    'Electrical works',
+    'Electrical works',
+    'New work: installations, changes and upgrades',
+    Icons.electrical_services_rounded,
+    AppColors.info,
+    [
+      ('installation', 'Installation', Icons.electrical_services_rounded),
+      ('improvement', 'Change or upgrade', Icons.upgrade_rounded),
+    ],
+  ),
+  maintenance(
+    'Maintenance',
+    'Maintenance job',
+    'Servicing, inspection and testing',
+    Icons.build_circle_outlined,
+    AppColors.success,
+    [
+      ('preventive', 'Maintenance', Icons.build_circle_outlined),
+      ('inspection', 'Inspection or testing', Icons.fact_check_outlined),
+    ],
+  );
 
-/// The label of a kind of planned work, or null for faults and unknowns.
+  const JobOrigin(
+    this.label,
+    this.title,
+    this.hint,
+    this.icon,
+    this.color,
+    this.types,
+  );
+
+  final String label;
+  final String title;
+  final String hint;
+  final IconData icon;
+  final Color color;
+
+  /// (maintenance_type, label, icon); one means no further choice.
+  final List<(String, String, IconData)> types;
+
+  /// Planned work: starts at No impact and P4, "Requested by".
+  bool get planned => this == works || this == maintenance;
+
+  /// From the address (`?kind=`); 'work' was the old name for works.
+  static JobOrigin? parse(String? kind) => switch (kind) {
+    'fault' => fault,
+    'response' => response,
+    'work' || 'works' => works,
+    'maintenance' => maintenance,
+    _ => null,
+  };
+
+  /// The origin of a recorded maintenance_type.
+  static JobOrigin? of(String? type) => switch (type) {
+    'reactive' || 'corrective' => fault,
+    'emergency' => response,
+    'installation' || 'improvement' => works,
+    'preventive' || 'inspection' => maintenance,
+    _ => null,
+  };
+}
+
+/// What a job card shows for its kind: "Fault", "Response",
+/// "Electrical works · Installation", "Maintenance · Inspection or
+/// testing"; null when not known.
 String? workTypeLabel(String? type) {
-  for (final (k, label, _) in workTypes) {
-    if (k == type) return label;
+  final o = JobOrigin.of(type);
+  if (o == null) return null;
+  if (o.types.length == 1) return o.label;
+  for (final (k, label, _) in o.types) {
+    if (k == type) return label == o.label ? o.label : '${o.label} · $label';
   }
-  return null;
+  return o.label;
 }

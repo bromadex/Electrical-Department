@@ -22,7 +22,7 @@ async function jobByTitle(api: Api, title: string) {
 
 test('Test 1: a new job card gets a unique number and receipt time', async ({ browser }) => {
   const page = await signIn(browser, people.engineer);
-  await open(page, '/jobs/new');
+  await open(page, '/jobs/new?kind=fault');
   await expectShown(page, /Something broken or not working/);
   const title = `MCC-4 isolator handle broken (${stamp})`;
   await fill(page, /Reported by/, 'Shift foreman');
@@ -96,7 +96,7 @@ test('Test 4: a job past its deadline shows as overdue', async ({ browser }) => 
 
 test('Test 5: a P1 job updates the critical dashboard and sends notifications', async ({ browser }) => {
   const engineer = await signIn(browser, people.engineer);
-  await open(engineer, '/jobs/new');
+  await open(engineer, '/jobs/new?kind=fault');
   const title = `Smoke from main incomer cable (${stamp})`;
   await fill(engineer, /Reported by/, 'Control room operator');
   await fill(engineer, /Location details/, 'Main substation, incomer 1');
@@ -223,6 +223,8 @@ test('Request flow: a request reaches the queue and becomes a job card', async (
   await tap(engineer, 'Register job card', true);
   // The frame's title bar reads "New job card"; the request shows below it.
   await expectShown(engineer, /Submitted by/);
+  // What kind of job the request is (a fault here).
+  await tap(engineer, 'Fault', true);
   await tap(engineer, 'P3 Medium', true);
   await shot(engineer, '07-register-from-request');
   // The form's own button is the last one; the screens below have theirs.

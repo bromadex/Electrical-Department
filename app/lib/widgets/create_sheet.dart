@@ -85,13 +85,14 @@ class _CreateSheet extends ConsumerWidget {
           colors: const [BrandColors.maroon, BrandColors.coral],
           run: (c) => then(c, (h) => h.push('/jobs/new?kind=fault')),
         ),
-        // Not every job is a fault: installations, changes, inspections.
+        // Not every job is a fault: electrical works, maintenance or a
+        // response; the form asks which.
         (
           icon: CupertinoIcons.hammer_fill,
           title: 'New job',
-          hint: 'Install, change, inspect',
+          hint: 'Works, maintenance, call-out',
           colors: const [BrandColors.info, BrandColors.blush],
-          run: (c) => then(c, (h) => h.push('/jobs/new?kind=work')),
+          run: (c) => then(c, (h) => h.push('/jobs/new')),
         ),
       ] else if (can('req.submit'))
         (

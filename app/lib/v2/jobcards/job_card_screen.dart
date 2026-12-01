@@ -19,7 +19,7 @@ import 'action_sheets.dart';
 import 'job_card_panels.dart';
 import 'job_flow.dart';
 import 'models.dart';
-import 'register_screen.dart' show workTypeLabel;
+import 'register_screen.dart' show JobOrigin, workTypeLabel;
 import 'repository.dart';
 import 'work.dart';
 import 'work_panels.dart';
@@ -753,7 +753,13 @@ class _Header extends StatelessWidget {
                 if (job.targetCompletionAt != null) SlaChip(job.sla),
                 // Planned work says what kind (migration 0060).
                 if (workTypeLabel(job.maintenanceType) case final kind?)
-                  Pill(label: kind, color: AppColors.info, dense: true),
+                  Pill(
+                    label: kind,
+                    color:
+                        JobOrigin.of(job.maintenanceType)?.color ??
+                        AppColors.info,
+                    dense: true,
+                  ),
                 if (job.legacyCode != null)
                   Pill(
                     label: 'Migrated from ${job.legacyCode}',

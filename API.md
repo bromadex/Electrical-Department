@@ -293,7 +293,7 @@ A light asset register; jobs can point at an asset, so each asset has a job hist
 
 ## 10d. Faults and planned work (migration 0060)
 
-- Not every job is a fault. The ➕ sheet has **Report a fault** (`/jobs/new?kind=fault`) and **New job** (`/jobs/new?kind=work`); the register form asks "Kind of job": a fault, or planned work with a type (installation, change or upgrade = `improvement`, inspection or testing, maintenance = `preventive`). Planned work starts at No impact and P4, and says "Requested by".
+- Not every job is a fault. The register form starts with "Kind of job" (`JobOrigin` in `register_screen.dart`, `/jobs/new?kind=fault|response|works|maintenance`; no kind = choose): Fault → `reactive`, Response / call-out → `emergency`, Electrical works → `installation` or `improvement`, Maintenance → `preventive` or `inspection`. Works and maintenance start at No impact and P4 and say "Requested by". The ➕ sheet has Report a fault and New job (choose).
 - After `fn_register_job_card` the app calls `fn_set_job_kind(p_job, p_type)` (the registrar, or `jc.assess` at the site; ignored once assessed), which fills `job_cards.maintenance_type` (`reactive` for a fault). The assessment prefills from it and can change it; the job card shows the kind of planned work as a tag.
 
 ## 10e. Editing a job card (migration 0061)
