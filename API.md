@@ -296,6 +296,11 @@ A light asset register; jobs can point at an asset, so each asset has a job hist
 - Not every job is a fault. The ➕ sheet has **Report a fault** (`/jobs/new?kind=fault`) and **New job** (`/jobs/new?kind=work`); the register form asks "Kind of job": a fault, or planned work with a type (installation, change or upgrade = `improvement`, inspection or testing, maintenance = `preventive`). Planned work starts at No impact and P4, and says "Requested by".
 - After `fn_register_job_card` the app calls `fn_set_job_kind(p_job, p_type)` (the registrar, or `jc.assess` at the site; ignored once assessed), which fills `job_cards.maintenance_type` (`reactive` for a fault). The assessment prefills from it and can change it; the job card shows the kind of planned work as a tag.
 
+## 10e. Editing a job card (migration 0061)
+
+- `fn_edit_job_card(p_job, p_area, p_location, p_reporter_name, p_department, p_asset, p_equipment_name, p_equipment_asset_no, p_equipment_location, p_category, p_title, p_description, p_impact, p_priority, p_requested_completion_at)`: engineers (`jc.assess` at the site) while it is open, or whoever registered it until someone is assigned. Site and number stay. A new priority resets the response and completion targets from `received_at`; raising it to P1 makes it critical and alerts. Changes land in `activity` (trigger).
+- App: **Edit details** on the job card opens the register form prefilled (`/jobs/<number>/edit`); **Edit assignment** (was Reassign) opens the assignment as it stands.
+
 ## 11. Tools register (migration 0006)
 
 Who holds which tool, when it is due back, and when calibration is due.

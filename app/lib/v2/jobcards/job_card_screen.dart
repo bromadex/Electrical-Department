@@ -371,12 +371,16 @@ class _JobCardViewState extends ConsumerState<_JobCardView>
 
     final assignedStage = s.isActive || s == JobStatus.reopened;
     if (assignedStage && can('jc.assign')) {
+      // Opens the assignment as it stands: change the person responsible,
+      // the people helping, the dates or the plan.
       acts.add(
         _Act(
-          j.responsibleId == null ? 'Assign' : 'Reassign',
-          Icons.swap_horiz_rounded,
+          j.responsibleId == null ? 'Assign' : 'Edit assignment',
+          j.responsibleId == null
+              ? Icons.swap_horiz_rounded
+              : Icons.manage_accounts_outlined,
           () => assign(
-            j.responsibleId == null ? 'Assign job card' : 'Reassign job card',
+            j.responsibleId == null ? 'Assign job card' : 'Edit assignment',
           ),
         ),
       );
@@ -395,6 +399,19 @@ class _JobCardViewState extends ConsumerState<_JobCardView>
           ),
         );
       }
+    }
+    // Correct the details (migration 0061): engineers while it is open,
+    // whoever registered it until it is assigned.
+    if (s.isOpen &&
+        (can('jc.assess') ||
+            (j.registeredBy == me && j.responsibleId == null))) {
+      acts.add(
+        _Act(
+          'Edit details',
+          Icons.edit_outlined,
+          () => context.push('/jobs/${j.number}/edit'),
+        ),
+      );
     }
     if (s.isOpen &&
         can('jc.assess') &&

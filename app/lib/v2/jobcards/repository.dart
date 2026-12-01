@@ -384,6 +384,41 @@ class JobCardActions {
     return row['number'] as String;
   }
 
+  /// Corrects a job card's details (migration 0061).
+  Future<void> edit(
+    String id, {
+    String? areaId,
+    String? location,
+    required String reporterName,
+    String? departmentId,
+    String? assetId,
+    String? equipmentName,
+    String? equipmentAssetNo,
+    String? equipmentLocation,
+    String? categoryId,
+    required String title,
+    required String description,
+    required String impact,
+    required String priority,
+    DateTime? requestedCompletionAt,
+  }) => _call('fn_edit_job_card', {
+    'p_job': id,
+    'p_area': areaId,
+    'p_location': _text(location),
+    'p_reporter_name': _text(reporterName),
+    'p_department': departmentId,
+    'p_asset': assetId,
+    'p_equipment_name': _text(equipmentName),
+    'p_equipment_asset_no': _text(equipmentAssetNo),
+    'p_equipment_location': _text(equipmentLocation),
+    'p_category': categoryId,
+    'p_title': _text(title),
+    'p_description': _text(description),
+    'p_impact': impact,
+    'p_priority': priority,
+    'p_requested_completion_at': _time(requestedCompletionAt),
+  });
+
   Future<void> assess(
     String id, {
     required bool valid,

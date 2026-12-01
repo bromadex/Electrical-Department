@@ -123,6 +123,15 @@ final jobCardRoutes = <RouteBase>[
   ),
 ];
 
+/// Correcting a job card's details (migration 0061).
+final jobCardEditRoute = GoRoute(
+  path: '/jobs/:ref/edit',
+  builder: (_, s) => JobPage(
+    title: 'Edit job card',
+    child: RegisterJobCardScreen(editRef: s.pathParameters['ref']),
+  ),
+);
+
 /// One job card; listed after every fixed `/jobs/...` path.
 final jobCardDetailRoute = GoRoute(
   path: '/jobs/:ref',

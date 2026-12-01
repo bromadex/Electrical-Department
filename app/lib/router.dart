@@ -207,6 +207,7 @@ GoRouter buildRouter(WidgetRef ref) {
       // Daily duties (migration 0059).
       GoRoute(path: '/duties', builder: (_, _) => const DutiesScreen()),
       ...jobCardRoutes,
+      jobCardEditRoute,
       jobCardDetailRoute,
       GoRoute(
         path: '/calls',

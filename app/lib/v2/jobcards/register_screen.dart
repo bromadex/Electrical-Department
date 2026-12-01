@@ -17,6 +17,7 @@ import '../ui/media.dart';
 import '../ui/page.dart';
 import '../ui/panels.dart';
 import '../ui/status.dart';
+import 'models.dart';
 import 'repository.dart';
 
 /// Stage 1: receive and register a job card, directly or from a request
@@ -31,9 +32,13 @@ class RegisterJobCardScreen extends ConsumerWidget {
     this.kind,
     this.projectId,
     this.siteId,
+    this.editRef,
   });
 
   final String? requestId;
+
+  /// Edit this job card's details (number or id) instead of registering.
+  final String? editRef;
 
   /// Started from a project: the job card joins it, at its site.
   final String? projectId;
@@ -52,6 +57,18 @@ class RegisterJobCardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final refData = ref.watch(referenceDataProvider);
+    if (editRef case final edit?) {
+      final job = ref.watch(jobCardProvider(edit));
+      return AsyncView(
+        value: refData,
+        onRetry: () => ref.invalidate(referenceDataProvider),
+        data: (data) => AsyncView(
+          value: job,
+          onRetry: () => ref.invalidate(jobCardProvider(edit)),
+          data: (j) => _RegisterForm(reference: data, job: j),
+        ),
+      );
+    }
     if (requestId == null) {
       return AsyncView(
         value: refData,
@@ -90,8 +107,11 @@ class _RegisterForm extends ConsumerStatefulWidget {
     this.kind,
     this.projectId,
     this.siteId,
+    this.job,
   });
 
+  /// Editing this job card's details.
+  final JobCard? job;
   final ReferenceData reference;
   final String? kind;
   final String? projectId;
@@ -157,7 +177,25 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
     _departmentId = r?.departmentId;
     _impact = r?.impact?.db;
     if (_work) _workDefaults();
-    final assetId = widget.assetId;
+    if (widget.job case final j?) {
+      _siteId = j.siteId;
+      _areaId = j.areaId;
+      _departmentId = j.s('requesting_department_id');
+      _categoryId = j.s('category_id');
+      _impact = j.impact?.db;
+      _priority = j.priority.code;
+      _requestedCompletion = j.t('requested_completion_at');
+      _reporter.text = j.reporterName;
+      _location.text = j.location ?? '';
+      _title.text = j.title;
+      _description.text = j.description;
+      if (j.assetId == null) {
+        _equipment.text = j.s('equipment_name') ?? '';
+        _assetNo.text = j.s('equipment_asset_no') ?? '';
+        _equipmentLocation.text = j.equipmentLocation ?? '';
+      }
+    }
+    final assetId = widget.assetId ?? widget.job?.assetId;
     if (assetId != null) {
       ref.read(assetProvider(assetId).future).then((a) {
         if (mounted && _asset == null) {
@@ -207,6 +245,41 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
       return;
     }
     setState(() => _busy = true);
+    if (widget.job case final j?) {
+      try {
+        await ref
+            .read(jobCardActionsProvider)
+            .edit(
+              j.id,
+              areaId: _areaId,
+              location: _location.text,
+              reporterName: _reporter.text,
+              departmentId: _departmentId,
+              assetId: _asset?.id,
+              equipmentName: _asset == null ? _equipment.text : null,
+              equipmentAssetNo: _asset == null ? _assetNo.text : null,
+              equipmentLocation: _asset == null
+                  ? _equipmentLocation.text
+                  : null,
+              categoryId: _categoryId,
+              title: _title.text,
+              description: _description.text,
+              impact: _impact!,
+              priority: _priority!,
+              requestedCompletionAt: _requestedCompletion,
+            );
+        if (!mounted) return;
+        showSnack(context, '${j.number} updated');
+        ref.invalidate(jobCardProvider(j.number));
+        context.pop();
+      } catch (e) {
+        if (mounted) {
+          setState(() => _busy = false);
+          showError(context, e);
+        }
+      }
+      return;
+    }
     try {
       final number = await ref
           .read(jobCardActionsProvider)
@@ -265,11 +338,16 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
     final areas = session.areasAt(_siteId!);
     final priority = _priority == null ? null : data.priority(_priority!);
 
+    final editing = widget.job;
     return AppPage(
-      title: request == null
+      title: editing != null
+          ? 'Edit ${editing.number}'
+          : request == null
           ? (_work ? 'New job' : 'Report a fault')
           : 'Register ${request.requestNo}',
-      subtitle: request == null
+      subtitle: editing != null
+          ? 'Correct the details. Every change is kept in the activity.'
+          : request == null
           ? (_work
                 ? 'Planned work: an installation, a change, an inspection '
                       'or maintenance'
@@ -297,47 +375,48 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FormSection(
-                    title: 'What is it?',
-                    children: [
-                      FullWidth(
-                        child: ChoiceField<bool>(
-                          label: 'Kind of job *',
-                          value: _work,
-                          onChanged: (v) => setState(() {
-                            _work = v;
-                            if (_work) _workDefaults();
-                          }),
-                          options: const [
-                            (
-                              false,
-                              'A fault',
-                              Icons.report_problem_outlined,
-                              AppColors.critical,
-                            ),
-                            (
-                              true,
-                              'Planned work',
-                              Icons.construction_rounded,
-                              AppColors.info,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_work)
+                  if (editing == null)
+                    FormSection(
+                      title: 'What is it?',
+                      children: [
                         FullWidth(
-                          child: ChoiceField<String>(
-                            label: 'Type of work *',
-                            value: _workType,
-                            onChanged: (v) => setState(() => _workType = v),
-                            options: [
-                              for (final (k, label, icon) in workTypes)
-                                (k, label, icon, AppColors.info),
+                          child: ChoiceField<bool>(
+                            label: 'Kind of job *',
+                            value: _work,
+                            onChanged: (v) => setState(() {
+                              _work = v;
+                              if (_work) _workDefaults();
+                            }),
+                            options: const [
+                              (
+                                false,
+                                'A fault',
+                                Icons.report_problem_outlined,
+                                AppColors.critical,
+                              ),
+                              (
+                                true,
+                                'Planned work',
+                                Icons.construction_rounded,
+                                AppColors.info,
+                              ),
                             ],
                           ),
                         ),
-                    ],
-                  ),
+                        if (_work)
+                          FullWidth(
+                            child: ChoiceField<String>(
+                              label: 'Type of work *',
+                              value: _workType,
+                              onChanged: (v) => setState(() => _workType = v),
+                              options: [
+                                for (final (k, label, icon) in workTypes)
+                                  (k, label, icon, AppColors.info),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   FormSection(
                     title: 'Reception',
                     children: [
@@ -349,7 +428,7 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                           for (final s in sites)
                             (s.id, '${s.name} (${s.code})'),
                         ],
-                        onChanged: request != null
+                        onChanged: request != null || editing != null
                             ? null
                             : (v) => setState(() {
                                 _siteId = v;
@@ -357,7 +436,7 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                                 _asset = null;
                               }),
                       ),
-                      if (request == null)
+                      if (request == null && editing == null)
                         DateTimeField(
                           label: 'Date and time received',
                           value: _receivedAt,
@@ -552,18 +631,19 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                       ),
                     ],
                   ),
-                  FormSection(
-                    title: 'Photos and files',
-                    children: [
-                      FullWidth(
-                        child: AttachmentPicker(
-                          files: _files,
-                          photoKind: 'photo_before',
-                          onChanged: (f) => setState(() => _files = f),
+                  if (editing == null)
+                    FormSection(
+                      title: 'Photos and files',
+                      children: [
+                        FullWidth(
+                          child: AttachmentPicker(
+                            files: _files,
+                            photoKind: 'photo_before',
+                            onChanged: (f) => setState(() => _files = f),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -583,8 +663,14 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.assignment_add),
-                  label: const Text('Register job card'),
+                      : Icon(
+                          editing != null
+                              ? Icons.check_rounded
+                              : Icons.assignment_add,
+                        ),
+                  label: Text(
+                    editing != null ? 'Save changes' : 'Register job card',
+                  ),
                 ),
               ],
             ),

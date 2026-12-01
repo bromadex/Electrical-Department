@@ -6,6 +6,15 @@
 
 ## 1 December 2026
 
+### Edit job cards and assignments
+- **Edit details** on a job card corrects the title, description, place,
+  who asked, equipment, category, impact, priority and requested
+  completion. Engineers can while it is open; whoever registered it can
+  until it is assigned. A new priority moves the deadline; every change
+  is kept in the Activity tab.
+- **Edit assignment** (was Reassign) opens the assignment as it is: change
+  who is responsible, who helps, the dates and the plan.
+
 ### Jobs and projects, both ways
 - A job card's Overview shows its **project**; supervisors can **Add to
   a project**, change it or take it off.
