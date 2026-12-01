@@ -6,6 +6,17 @@
 
 ## 1 December 2026
 
+### A simpler job card that shows where the job is
+- At the top of every job card, the steps with arrows: **Received →
+  Assessed → Assigned → Accepted → Work → Review → Closed**. Done steps
+  are green, the current one stands out (amber when paused), and one line
+  says what happens next and who does it ("Next: Nyasha Ncube accepts the
+  job.").
+- The next step is a big button. Steps that move the work along (accept,
+  start, pause, submit) stay as buttons; editing, escalating and
+  cancelling are under **More**.
+- Job card lists show a small stage bar beside the status.
+
 ### Edit job cards and assignments
 - **Edit details** on a job card corrects the title, description, place,
   who asked, equipment, category, impact, priority and requested

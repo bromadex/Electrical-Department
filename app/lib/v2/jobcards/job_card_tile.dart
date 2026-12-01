@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import '../ui/bits.dart';
 import '../ui/format.dart';
 import '../ui/status.dart';
+import 'job_flow.dart';
 import 'models.dart';
 
 /// A job card as a compact card: phone lists, My Jobs and alerts.
@@ -81,6 +82,8 @@ class JobCardTile extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusPill(job.status, dense: true),
+                  // Where it is: Received → … → Closed.
+                  JobStageBar(job: job, width: 70),
                   if (job.status.isOpen && job.targetCompletionAt != null)
                     SlaChip(job.sla),
                   if (job.responsibleName != null)

@@ -17,6 +17,7 @@ import '../ui/format.dart';
 import '../ui/page.dart';
 import '../ui/status.dart';
 import 'job_card_tile.dart';
+import 'job_flow.dart';
 import 'models.dart';
 import 'repository.dart';
 
@@ -206,7 +207,15 @@ class JobCardsScreen extends ConsumerWidget {
       ),
     TableCol(
       'Status',
-      (j) => StatusPill(j.status, dense: true),
+      (j) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatusPill(j.status, dense: true),
+          const SizedBox(height: 4),
+          JobStageBar(job: j),
+        ],
+      ),
       sortKey: 'status',
     ),
     TableCol(

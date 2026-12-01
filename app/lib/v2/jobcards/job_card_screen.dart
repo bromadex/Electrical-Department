@@ -17,6 +17,7 @@ import '../ui/panels.dart';
 import '../ui/status.dart';
 import 'action_sheets.dart';
 import 'job_card_panels.dart';
+import 'job_flow.dart';
 import 'models.dart';
 import 'register_screen.dart' show workTypeLabel;
 import 'repository.dart';
@@ -39,6 +40,25 @@ class JobCardScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Steps that move the work along (or stop it) stay as buttons; editing,
+/// escalating and cancelling go under More.
+const _forward = {
+  'Accept job',
+  'Acknowledge',
+  'Start work',
+  'Mark in progress',
+  'Resume my work',
+  'Resume work',
+  'Pause',
+  'Put on hold',
+  'Submit for review',
+  'Verify work',
+  'Answer the reviewer',
+  'Provide clarification',
+};
+
+bool _shown(_Act a) => a.primary || _forward.contains(a.label);
 
 class _Act {
   const _Act(
@@ -577,6 +597,14 @@ class _JobCardViewState extends ConsumerState<_JobCardView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Where the job is in its life, and what happens next.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: JobFlow(job: job),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
           _Header(job: job),
           _ReasonBanner(job: job),
           if (work?.openQuestion != null)
@@ -592,27 +620,57 @@ class _JobCardViewState extends ConsumerState<_JobCardView>
           ],
           if (acts.isNotEmpty) ...[
             const SizedBox(height: Space.sm),
+            // The next step as a big button; everything else under More.
             Wrap(
               spacing: Space.xs,
               runSpacing: Space.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final a in acts)
-                  a.primary
-                      ? FilledButton.icon(
-                          onPressed: _busy ? null : a.run,
-                          icon: Icon(a.icon),
-                          label: Text(a.label),
-                        )
-                      : OutlinedButton.icon(
-                          style: a.danger
-                              ? OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.critical,
-                                )
-                              : null,
-                          onPressed: _busy ? null : a.run,
-                          icon: Icon(a.icon),
-                          label: Text(a.label),
+                for (final a in acts.where(_shown))
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    onPressed: _busy ? null : a.run,
+                    icon: Icon(a.icon),
+                    label: Text(a.label),
+                  ),
+                if (acts.any((a) => !_shown(a)))
+                  PopupMenuButton<_Act>(
+                    enabled: !_busy,
+                    tooltip: 'More actions',
+                    onSelected: (a) => a.run(),
+                    itemBuilder: (_) => [
+                      for (final a in acts.where((a) => !_shown(a)))
+                        PopupMenuItem(
+                          value: a,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              a.icon,
+                              color: a.danger ? AppColors.critical : null,
+                            ),
+                            title: Text(
+                              a.label,
+                              style: a.danger
+                                  ? const TextStyle(color: AppColors.critical)
+                                  : null,
+                            ),
+                          ),
                         ),
+                    ],
+                    child: IgnorePointer(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        onPressed: _busy ? null : () {},
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        label: Text(acts.any(_shown) ? 'More' : 'Actions'),
+                      ),
+                    ),
+                  ),
                 if (_busy)
                   const Padding(
                     padding: EdgeInsets.all(12),
